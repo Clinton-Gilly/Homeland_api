@@ -1,0 +1,308 @@
+{
+  "info": {
+    "name": "Homeland Ecosystem Hub API",
+    "description": "Complete API collection for Day 4 Assessment (Q16–Q20)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",      "value": "http://localhost:3000" },
+    { "key": "accessToken",  "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "jobId",        "value": "" },
+    { "key": "proposalId",   "value": "" },
+    { "key": "contractId",   "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (Employer)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Employer\",\n  \"email\": \"alice@homelandhub.co.ke\",\n  \"phone\": \"0712345678\",\n  \"password\": \"Password1\",\n  \"role\": \"employer\"\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));"] }
+          }]
+        },
+        {
+          "name": "Register (Freelancer)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bob Freelancer\",\n  \"email\": \"bob@homelandhub.co.ke\",\n  \"phone\": \"0798765432\",\n  \"password\": \"Password1\",\n  \"role\": \"freelancer\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (Employer)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@homelandhub.co.ke\",\n  \"password\": \"Password1\"\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data) {",
+                "  pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                "  pm.collectionVariables.set('refreshToken', json.data.refreshToken);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Login (Wrong Password — expect 401)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@homelandhub.co.ke\",\n  \"password\": \"wrongpass\"\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] }
+          }]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/refresh",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Me (Protected)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Jobs",
+      "item": [
+        {
+          "name": "List Jobs (public)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?page=1&limit=10&sort=newest",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "sort", "value": "newest" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Jobs (with filters)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?search=react&category=Web Development&budget_min=10000&budget_max=100000",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"],
+              "query": [
+                { "key": "search", "value": "react" },
+                { "key": "category", "value": "Web Development" },
+                { "key": "budget_min", "value": "10000" },
+                { "key": "budget_max", "value": "100000" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Job (Employer only)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/jobs",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Build a React Dashboard\",\n  \"description\": \"We need an experienced React developer to build an analytics dashboard with charts and real-time data.\",\n  \"category\": \"Web Development\",\n  \"location\": \"Nairobi\",\n  \"budget\": 75000\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data && json.data.job) {",
+                "  pm.collectionVariables.set('jobId', json.data.job.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Create Job as Freelancer (expect 403)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/jobs",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Freelancer trying to post\",\n  \"description\": \"This should fail\",\n  \"category\": \"Other\",\n  \"location\": \"Nairobi\",\n  \"budget\": 1000\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["pm.test('Freelancer blocked (403)', () => pm.response.to.have.status(403));"] }
+          }]
+        },
+        {
+          "name": "Get Single Job (public)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/jobs/{{jobId}}"
+          }
+        },
+        {
+          "name": "Submit Proposal (Freelancer)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/jobs/{{jobId}}/proposals",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cover_letter\": \"I have 5 years of experience building React dashboards for fintech companies across East Africa. I am confident I can deliver this project on time and within budget.\",\n  \"proposed_budget\": 65000,\n  \"timeline_days\": 21\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data && json.data.proposal) {",
+                "  pm.collectionVariables.set('proposalId', json.data.proposal.id);",
+                "}"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Submit Duplicate Proposal (expect 409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/jobs/{{jobId}}/proposals",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cover_letter\": \"I am trying to submit again. This should return 409 conflict response from the server.\",\n  \"proposed_budget\": 60000,\n  \"timeline_days\": 14\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["pm.test('Duplicate blocked (409)', () => pm.response.to.have.status(409));"] }
+          }]
+        },
+        {
+          "name": "Accept Proposal (Employer)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/jobs/{{jobId}}/proposals/{{proposalId}}/accept",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data && json.data.contract) {",
+                "  pm.collectionVariables.set('contractId', json.data.contract.id);",
+                "}"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Escrow / Contracts",
+      "item": [
+        {
+          "name": "Fund Contract (Employer)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}/fund",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Mark Delivered (Freelancer)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}/deliver",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Approve & Release Payment (Employer)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}/approve",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        },
+        {
+          "name": "Raise Dispute",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}/dispute",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"The work delivered does not meet the agreed specifications as outlined in the contract.\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
